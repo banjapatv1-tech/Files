@@ -8,10 +8,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
-    
-    <!-- นำเข้า Firebase Libraries สำหรับใช้งานฐานข้อมูลออนไลน์ (Cloud DB & Storage) -->
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     <style>
         body {
             font-family: 'Chakra Petch', sans-serif;
@@ -25,7 +21,7 @@
         .pulse-glow { animation: pulse-glow 2s infinite ease-in-out; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-[#39FF14] selection:text-slate-950 pb-24">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-[#39FF14] selection:text-slate-950 pb-28">
 
     <!-- แถบด้านบนสุด (Navbar) -->
     <header class="sticky top-0 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 z-50 px-4 py-3 shadow-lg">
@@ -46,21 +42,12 @@
                 <span class="text-xl font-extrabold tracking-wider bg-gradient-to-r from-slate-200 via-slate-100 to-[#39FF14] bg-clip-text text-transparent">Files</span>
             </div>
 
-            <!-- ทางขวาสุด: ปุ่มแอดมิน ล็อกอิน และจัดการระบบ -->
-            <div class="flex items-center gap-2">
-                <!-- ปุ่มปล่อยไฟล์ด่วน (จะปรากฏเฉพาะหลังจากแอดมินล็อกอินเสร็จแล้วเท่านั้น) -->
-                <button id="nav-btn-import" onclick="changeTab('import')" class="hidden px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-xl border border-slate-700 transition-all items-center gap-1">
-                    <i class="fas fa-plus text-[#39FF14] text-[10px]"></i>
-                    <span>ปล่อยไฟล์</span>
+            <!-- ปุ่มสถานะแอดมินด้านบน -->
+            <div id="nav-auth-section">
+                <button onclick="changeTab('import')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs text-slate-300 font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer">
+                    <i class="fas fa-user-shield text-[#39FF14] text-[10px]"></i>
+                    <span id="nav-admin-text">เข้าสู่ระบบแอดมิน</span>
                 </button>
-                
-                <!-- สถานะ/ปุ่ม ล็อกอินแอดมิน -->
-                <div id="nav-auth-section">
-                    <button onclick="changeTab('login')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs text-slate-300 font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer">
-                        <i class="fas fa-user-shield text-[#39FF14] text-[10px]"></i>
-                        <span>แอดมิน</span>
-                    </button>
-                </div>
             </div>
             
         </div>
@@ -85,7 +72,7 @@
         <!-- ================= แท็บ 1: หน้าหลัก / ค้นหา / TOP APPS ================= -->
         <section id="tab-home" class="space-y-8">
             <!-- แบนเนอร์ต้อนรับสไตล์สตรีทไซเบอร์ -->
-            <div id="welcome-banner" class="bg-gradient-to-r from-emerald-950/20 via-slate-900/80 to-slate-950 border border-slate-800 p-5 rounded-3xl relative overflow-hidden">
+            <div id="welcome-banner" class="bg-gradient-to-r from-[#39FF14]/10 via-slate-900/80 to-slate-950 border border-slate-800 p-5 rounded-3xl relative overflow-hidden">
                 <div class="absolute -right-6 -bottom-6 opacity-10 w-32 h-32">
                     <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
                         <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
@@ -134,17 +121,717 @@
                         </svg>
                     </div>
                     <p class="text-slate-400 text-sm" id="no-result-text">คลังไฟล์ว่างเปล่า</p>
-                    <p class="text-slate-500 text-[10px] mt-1" id="import-hint-text">ล็อกอินในฐานะแอดมินที่ปุ่มขวาบนเพื่ออัปโหลดปล่อยไฟล์แรก!</p>
+                    <p class="text-slate-500 text-[10px] mt-1" id="import-hint-text">คลิกแท็บ "ปล่อยไฟล์" ด้านล่างเพื่ออัปโหลดปล่อยไฟล์แรก!</p>
                 </div>
             </div>
         </section>
 
-        <!-- ================= แท็บ 2: ปล่อยไฟล์เฉพาะแอดมิน (Import File) ================= -->
+        <!-- ================= แท็บ 2: ปล่อยไฟล์แอดมิน (Import File) ================= -->
         <section id="tab-import" class="hidden max-w-md mx-auto space-y-6">
-            <div class="text-center">
-                <div class="w-14 h-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center p-2.5 mx-auto mb-3 shadow-[0_0_20px_rgba(57,255,20,0.15)] animate-pulse">
+            
+            <!-- ส่วนล็อกอินแอดมิน (จะแสดงเฉพาะตอนที่ยังไม่ได้ปลดล็อกเท่านั้น) -->
+            <div id="import-lock-screen" class="space-y-6 animate-fade-in">
+                <div class="text-center">
+                    <div class="w-14 h-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center p-2.5 mx-auto mb-2 shadow-[0_0_15px_rgba(57,255,20,0.15)]">
+                        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                            <circle cx="37" cy="38" r="3" fill="#000000" />
+                            <circle cx="63" cy="38" r="3" fill="#000000" />
+                            <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </div>
+                    <h2 class="text-lg font-bold">ยืนยันตัวตนเจ้าของสิทธิ์เพื่อปล่อยไฟล์</h2>
+                    <p class="text-xs text-slate-400 mt-1">ระบุรหัสผ่านแอดมินเพื่อปลดล็อกเครื่องมืออัปโหลดไฟล์</p>
+                </div>
+
+                <form onsubmit="handleAdminLogin(event)" class="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4 shadow-xl">
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-semibold uppercase">รหัสผ่านลับ (Admin Key)</label>
+                        <input type="password" id="admin-pass-key" required placeholder="กรอกรหัสผ่านลับแอดมิน..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-[#39FF14] text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-emerald-500/10">
+                        <i class="fas fa-unlock-alt mr-1"></i> ยืนยันรหัสผ่านแอดมิน
+                    </button>
+                </form>
+            </div>
+
+            <!-- ส่วนฟอร์มอัปโหลดปล่อยไฟล์จริง (จะแสดงหลังจากปลดล็อกแล้ว) -->
+            <div id="import-upload-form" class="hidden space-y-6 animate-fade-in">
+                <div class="text-center">
+                    <div class="w-14 h-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center p-2.5 mx-auto mb-3 shadow-[0_0_20px_rgba(57,255,20,0.15)]">
+                        <svg viewBox="0 0 100 100" class="w-full h-full animate-bounce" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                            <circle cx="37" cy="38" r="3" fill="#000000" />
+                            <circle cx="63" cy="38" r="3" fill="#000000" />
+                            <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-[#39FF14]">แอดมินอัปโหลดไฟล์ (Import)</h2>
+                    <p class="text-xs text-slate-400 mt-1">อัปโหลดไฟล์จริงเพื่อแชร์ออนไลน์ให้กับทุกคน</p>
+                </div>
+
+                <form id="import-form" onsubmit="handleImport(event)" class="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4">
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-semibold uppercase">ชื่อแอป/ไฟล์ที่จะปล่อย</label>
+                        <input type="text" id="apk-name" required placeholder="เช่น Free Fire Mod V2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-semibold uppercase">รายละเอียดสรรพคุณมอด</label>
+                        <textarea id="apk-desc" rows="3" required placeholder="อธิบายสรรพคุณไฟล์มอดนี้หรือวิธีการติดตั้ง..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600 no-scrollbar resize-none"></textarea>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-semibold uppercase">เวอร์ชัน</label>
+                        <input type="text" id="apk-ver" required placeholder="เช่น v1.0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                    </div>
+
+                    <!-- อัปโหลดไฟล์จริง -->
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-semibold uppercase">เลือกไฟล์ต้นฉบับจริง (.apk, .zip, .png, ฯลฯ)</label>
+                        <div class="border-2 border-dashed border-slate-800 hover:border-[#39FF14]/50 rounded-xl p-5 text-center cursor-pointer transition-colors relative" id="upload-box" onclick="triggerFileInput()">
+                            <input type="file" id="apk-file" class="hidden" required onchange="fileSelected()">
+                            <div class="w-10 h-10 mx-auto mb-1 opacity-65" id="upload-icon-box">
+                                <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                                    <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                                    <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                                    <circle cx="37" cy="38" r="3" fill="#000000" />
+                                    <circle cx="63" cy="38" r="3" fill="#000000" />
+                                    <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                                </svg>
+                            </div>
+                            <p class="text-xs text-slate-300 font-medium" id="upload-text">คลิกเพื่อดึงไฟล์เข้าคลัง</p>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-import-submit" class="w-full bg-gradient-to-r from-[#39FF14] to-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs hover:shadow-[0_0_15px_rgba(57,255,20,0.3)] transition-all cursor-pointer">
+                        <i class="fas fa-cloud-upload-alt mr-1"></i> อัปโหลดและแชร์ไฟล์ขึ้นเซิร์ฟเวอร์
+                    </button>
+                </form>
+            </div>
+
+        </section>
+
+        <!-- ================= แท็บ 3: จัดการไฟล์ของแอดมิน (Admin Control Panel) ================= -->
+        <section id="tab-account" class="hidden max-w-lg mx-auto space-y-6">
+            
+            <!-- ส่วนล็อกอินแอดมินเฉพาะหน้านี้ -->
+            <div id="account-lock-screen" class="space-y-6 animate-fade-in">
+                <div class="text-center">
+                    <div class="w-14 h-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center p-2.5 mx-auto mb-2 shadow-[0_0_15px_rgba(57,255,20,0.15)]">
+                        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                            <circle cx="37" cy="38" r="3" fill="#000000" />
+                            <circle cx="63" cy="38" r="3" fill="#000000" />
+                            <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </div>
+                    <h2 class="text-lg font-bold">แผงควบคุมระบบ Admin Only</h2>
+                    <p class="text-xs text-slate-400 mt-1">ป้อนรหัสผ่านแอดมินเพื่อสแกนและจัดการไฟล์</p>
+                </div>
+
+                <form onsubmit="handleAdminLogin(event)" class="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4 shadow-xl">
+                    <div class="space-y-1">
+                        <label class="text-xs text-slate-400 font-semibold uppercase">รหัสผ่านลับ (Admin Key)</label>
+                        <input type="password" id="admin-pass-key-acc" required placeholder="กรอกรหัสผ่านลับแอดมิน..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                    </div>
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-[#39FF14] text-slate-950 font-bold py-2.5 rounded-xl text-xs transition-all cursor-pointer shadow-lg shadow-emerald-500/10">
+                        <i class="fas fa-unlock-alt mr-1"></i> ปลดล็อกแผงควบคุม
+                    </button>
+                </form>
+            </div>
+
+            <!-- หน้าจัดการไฟล์ของจริง -->
+            <div id="account-admin-panel" class="hidden space-y-6 animate-fade-in">
+                <div class="bg-gradient-to-r from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 flex items-center justify-between shadow-xl">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-center p-1.5 shadow-inner">
+                            <svg viewBox="0 0 100 100" class="w-full h-full animate-pulse" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                                <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                                <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                                <circle cx="37" cy="38" r="3" fill="#000000" />
+                                <circle cx="63" cy="38" r="3" fill="#000000" />
+                                <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-white">แผงควบคุมระบบ (Admin)</h2>
+                            <p class="text-[10px] text-[#39FF14] font-mono"><i class="fas fa-crown mr-1"></i>เจ้าของสิทธิ์ Files คนเดียว</p>
+                        </div>
+                    </div>
+                    <button onclick="handleLogout()" class="px-3 py-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[11px] font-bold rounded-xl hover:bg-rose-600 hover:text-white transition-all cursor-pointer">
+                        <i class="fas fa-sign-out-alt mr-1"></i> ออกจากระบบ
+                    </button>
+                </div>
+
+                <!-- รายชื่อไฟล์ทั้งหมดเพื่อความปลอดภัย (ลบไฟล์ออนไลน์) -->
+                <div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <i class="fas fa-sliders-h text-[#39FF14] text-xs"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">จัดการไฟล์ในระบบทั้งหมด</h3>
+                    </div>
+                    <div id="admin-files-list" class="space-y-3"></div>
+                </div>
+            </div>
+            
+        </section>
+
+    </main>
+
+    <!-- แถบเมนูด้านล่างสุดที่ยึดแน่นไม่มีวันทับจอบัง -->
+    <nav class="fixed bottom-4 left-4 right-4 bg-slate-900/95 backdrop-blur-lg border border-slate-800 rounded-2xl z-50 shadow-2xl">
+        <div class="max-w-md mx-auto h-16 flex justify-around items-center px-4">
+            
+            <!-- เมนูหน้าหลัก -->
+            <button onclick="changeTab('home')" id="tab-btn-home" class="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-[#39FF14] font-bold transition-all bg-slate-950 border border-slate-800 shadow">
+                <i class="fas fa-folder-open text-base"></i>
+                <span class="text-[10px] mt-0.5">คลังไฟล์</span>
+            </button>
+            
+            <!-- เมนูปล่อยไฟล์ (ไม่มีวันหายแล้ว!) -->
+            <button onclick="changeTab('import')" id="tab-btn-import" class="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-slate-500 transition-all">
+                <div class="w-6 h-6 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-center text-xs">
+                    <i class="fas fa-plus"></i>
+                </div>
+                <span class="text-[10px] mt-0.5">ปล่อยไฟล์</span>
+            </button>
+
+            <!-- เมนูจัดการระบบ -->
+            <button onclick="changeTab('account')" id="tab-btn-account" class="flex flex-col items-center justify-center w-14 h-14 rounded-xl text-slate-500 transition-all">
+                <i class="fas fa-user-shield text-base"></i>
+                <span class="text-[10px] mt-0.5">จัดการระบบ</span>
+            </button>
+            
+        </div>
+    </nav>
+
+    <!-- มอดอลแสดงรายละเอียดแอปและการดาวน์โหลดจริง -->
+    <div id="app-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden justify-center items-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-[32px] w-full max-w-sm p-6 space-y-5 relative shadow-2xl">
+            <button onclick="closeAppModal()" class="absolute top-4 right-4 text-slate-500 hover:text-white w-7 h-7 bg-slate-950 rounded-full flex items-center justify-center transition-colors">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+
+            <div class="flex items-start gap-4">
+                <div class="w-16 h-16 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-center p-1.5 relative shadow-lg">
                     <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
                         <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                        <circle cx="37" cy="38" r="3" fill="#000000" />
+                        <circle cx="63" cy="38" r="3" fill="#000000" />
+                        <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                    </svg>
+                    <span class="absolute -bottom-1.5 -right-1.5 bg-slate-950 text-[#39FF14] border border-slate-800 text-[8px] px-1.5 py-0.5 rounded-full font-bold" id="modal-app-version">v1.0</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="text-base font-bold text-white truncate" id="modal-app-name">ชื่อแอป</h3>
+                    <p class="text-[10px] text-slate-400 mt-0.5"><i class="fas fa-user-edit mr-1 text-[#39FF14]"></i>ผู้ปล่อย: เจ้าของเว็บ (Admin)</p>
+                    <div class="flex items-center gap-3 mt-2 text-[10px] text-slate-400">
+                        <span><i class="fas fa-hdd mr-1 text-teal-400"></i><span id="modal-app-size">0 MB</span></span>
+                        <span><i class="fas fa-heart text-rose-500 mr-1"></i><span id="modal-app-likes">0</span> ครั้ง</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-950 rounded-2xl p-4 border border-slate-800 text-xs">
+                <span class="text-[9px] text-slate-500 font-mono block uppercase mb-1">คำอธิบายสรรพคุณไฟล์</span>
+                <p class="text-slate-300 leading-relaxed overflow-y-auto max-h-24 no-scrollbar" id="modal-app-desc"></p>
+            </div>
+
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="likeApp()" id="modal-btn-like" class="col-span-1 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition-colors py-3 cursor-pointer">
+                    <i class="far fa-heart text-base mr-1" id="modal-like-icon"></i>
+                </button>
+                <button onclick="downloadApp()" id="modal-download-btn" class="col-span-3 bg-gradient-to-r from-[#39FF14] to-emerald-400 text-slate-950 font-bold rounded-xl flex items-center justify-center gap-2 hover:shadow-[0_0_15px_rgba(57,255,20,0.2)] transition-all text-xs cursor-pointer py-3">
+                    <i class="fas fa-arrow-down"></i> ดาวน์โหลดไฟล์จริง (<span id="modal-download-count">0</span>)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ข้อความแจ้งเตือนป๊อปอัพสุดเฟี้ยว -->
+    <div id="toast" class="fixed top-24 left-1/2 -translate-x-1/2 bg-slate-900 border border-[#39FF14]/30 text-[#39FF14] px-4 py-2.5 rounded-full text-xs font-semibold shadow-xl hidden items-center gap-2 z-50">
+        <i class="fas fa-circle-check animate-pulse"></i>
+        <span id="toast-message">เรียบร้อย</span>
+    </div>
+
+    <!-- ---------------- JAVASCRIPT LOGIC ---------------- -->
+    <script>
+        // 1. ตั้งค่ารหัสลับของแอดมิน (รหัสผ่านคือ "90baht")
+        const ADMIN_PASS_KEY = "90baht"; 
+
+        // 2. ตั้งค่าการเชื่อมต่อฐานข้อมูลจำลอง (LocalStorage)
+        let apps = JSON.parse(localStorage.getItem('files_app_database_fixed')) || [];
+        let isAdminLoggedIn = JSON.parse(sessionStorage.getItem('files_admin_session_fixed')) || false;
+        
+        let currentTab = 'home';
+        let currentActiveAppId = null;
+        let userLikes = JSON.parse(localStorage.getItem('files_user_likes_fixed')) || {};
+
+        const customAndroidSvg = `
+            <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                <circle cx="37" cy="38" r="3.5" fill="#000000" />
+                <circle cx="63" cy="38" r="3.5" fill="#000000" />
+                <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+            </svg>
+        `;
+
+        // 3. ฟังก์ชันสลับแท็บเมนูหลัก (แก้ไขดักล็อกอินแบบไม่เด้งหน้าหนี)
+        function changeTab(tabId) {
+            currentTab = tabId;
+
+            // ซ่อนทุกหน้าต่างแท็บก่อน
+            document.getElementById('tab-home').classList.add('hidden');
+            document.getElementById('tab-import').classList.add('hidden');
+            document.getElementById('tab-account').classList.add('hidden');
+
+            // แสดงหน้าแท็บที่เลือก
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // จัดแต่งดีไซน์ไฮไลท์ปุ่มควบคุมด้านล่าง
+            const btns = ['home', 'import', 'account'];
+            btns.forEach(b => {
+                const btn = document.getElementById(`tab-btn-${b}`);
+                if (btn) {
+                    if (b === tabId) {
+                        btn.className = "flex flex-col items-center justify-center w-14 h-14 rounded-xl text-[#39FF14] font-bold transition-all bg-slate-900 border border-slate-800 shadow";
+                    } else {
+                        btn.className = "flex flex-col items-center justify-center w-14 h-14 rounded-xl text-slate-500 transition-all";
+                    }
+                }
+            });
+
+            // ตรวจสอบสถานะการปลดล็อกสิทธิ์ของแอดมินในแต่ละหน้าต่าง
+            checkLockStatus();
+
+            if (tabId === 'account' && isAdminLoggedIn) {
+                renderAdminControlPage();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // เช็คสถานะการปลดล็อกรหัสของแอดมิน เพื่อสลับหน้าต่างล็อกอิน/หน้าต่างใช้งานจริงภายในแท็บ
+        function checkLockStatus() {
+            const importLock = document.getElementById('import-lock-screen');
+            const importUpload = document.getElementById('import-upload-form');
+            const accountLock = document.getElementById('account-lock-screen');
+            const accountPanel = document.getElementById('account-admin-panel');
+
+            if (isAdminLoggedIn) {
+                // ถ้าปลดล็อกแล้ว ให้แสดงฟอร์มปล่อยไฟล์และแผงควบคุมหลัก
+                importLock.classList.add('hidden');
+                importUpload.classList.remove('hidden');
+                accountLock.classList.add('hidden');
+                accountPanel.classList.remove('hidden');
+            } else {
+                // ถ้ายังไม่ได้ปลดล็อก ให้แสดงหน้าจอล็อกอินแอดมินคาไว้ในแต่ละแท็บ
+                importLock.classList.remove('hidden');
+                importUpload.classList.add('hidden');
+                accountLock.classList.remove('hidden');
+                accountPanel.classList.add('hidden');
+            }
+        }
+
+        // จัดการระบบสิทธิ์ Admin ล็อกอินในแต่ละแท็บโดยตรง
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            // เช็คช่องกรอกจากฟอร์มล็อกอินทั้งสองหน้าต่าง
+            const passKey1 = document.getElementById('admin-pass-key').value.trim();
+            const passKey2 = document.getElementById('admin-pass-key-acc').value.trim();
+            
+            const finalKey = passKey1 || passKey2;
+
+            if (finalKey === ADMIN_PASS_KEY) {
+                isAdminLoggedIn = true;
+                sessionStorage.setItem('files_admin_session_fixed', JSON.stringify(true));
+                showToast("ยินดีต้อนรับเจ้าของคีย์หลัก Files!");
+                
+                // ล้างค่าช่องอินพุต
+                document.getElementById('admin-pass-key').value = '';
+                document.getElementById('admin-pass-key-acc').value = '';
+
+                updateAdminUI();
+                checkLockStatus();
+
+                if (currentTab === 'account') {
+                    renderAdminControlPage();
+                }
+            } else {
+                showToast("รหัสลับแอดมินไม่ถูกต้องสหาย!");
+            }
+        }
+
+        function handleLogout() {
+            isAdminLoggedIn = false;
+            sessionStorage.removeItem('files_admin_session_fixed');
+            updateAdminUI();
+            checkLockStatus();
+            showToast("ออกจากระบบแอดมินแล้ว สิทธิ์ใช้งานถูกปิดล็อก");
+            changeTab('home');
+        }
+
+        // อัปเดต UI เมื่อแอดมินปลดล็อกรหัสสำเร็จ
+        function updateAdminUI() {
+            const adminText = document.getElementById('nav-admin-text');
+            const hintText = document.getElementById('import-hint-text');
+
+            if (isAdminLoggedIn) {
+                adminText.innerText = "แอดมิน (ล็อกอินแล้ว)";
+                if (hintText) {
+                    hintText.innerText = "คุณเข้าสู่ระบบแอดมินแล้ว กดเมนูปล่อยไฟล์ด้านล่างเพื่ออัปโหลดแอปแรก!";
+                }
+            } else {
+                adminText.innerText = "เข้าสู่ระบบแอดมิน";
+                if (hintText) {
+                    hintText.innerText = "คลิกแท็บ \"ปล่อยไฟล์\" ด้านล่างเพื่ออัปโหลดปล่อยไฟล์แรก!";
+                }
+            }
+        }
+
+        // 4. ระบบอัปโหลดสแกนและดึงขนาดไฟล์จริงของแอดมิน
+        function triggerFileInput() {
+            document.getElementById('apk-file').click();
+        }
+
+        let selectedFileBase64 = null;
+        let selectedFileName = "";
+        let selectedFileSize = "0";
+
+        function fileSelected() {
+            const fileInput = document.getElementById('apk-file');
+            const uploadIconBox = document.getElementById('upload-icon-box');
+            const uploadText = document.getElementById('upload-text');
+            const uploadBox = document.getElementById('upload-box');
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                selectedFileName = file.name;
+                selectedFileSize = (file.size / (1024 * 1024)).toFixed(2);
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    selectedFileBase64 = e.target.result;
+                    uploadIconBox.className = "w-10 h-10 mx-auto mb-1 animate-bounce";
+                    uploadText.innerText = `ดึงสำเร็จ: ${selectedFileName} (${selectedFileSize} MB)`;
+                    uploadBox.className = "border-2 border-dashed border-[#39FF14] bg-emerald-950/10 rounded-xl p-5 text-center cursor-pointer transition-colors relative";
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // สั่งปล่อยไฟล์ลงฐานข้อมูลจำลองออนไลน์
+        function handleImport(event) {
+            event.preventDefault();
+            if (!isAdminLoggedIn) {
+                showToast("คุณไม่มีสิทธิ์ในการปล่อยไฟล์สหาย!");
+                return;
+            }
+
+            if (!selectedFileBase64) {
+                showToast("กรุณาเลือกไฟล์จริงก่อนเริ่มปล่อย!");
+                return;
+            }
+
+            const name = document.getElementById('apk-name').value.trim();
+            const desc = document.getElementById('apk-desc').value.trim();
+            const version = document.getElementById('apk-ver').value.trim();
+
+            const newFile = {
+                id: 'file-' + Date.now(),
+                name: name,
+                desc: desc,
+                version: version,
+                size: selectedFileSize,
+                fileName: selectedFileName,
+                fileData: selectedFileBase64,
+                likes: 0,
+                downloads: 0
+            };
+
+            // อัปโหลดเซฟลงฐานข้อมูลหลัก
+            apps.unshift(newFile);
+            localStorage.setItem('files_app_database_fixed', JSON.stringify(apps));
+
+            // รีเซ็ตข้อมูลฟอร์ม
+            document.getElementById('import-form').reset();
+            selectedFileBase64 = null;
+            selectedFileName = "";
+            selectedFileSize = "0";
+
+            const uploadIconBox = document.getElementById('upload-icon-box');
+            const uploadText = document.getElementById('upload-text');
+            const uploadBox = document.getElementById('upload-box');
+            uploadIconBox.className = "w-10 h-10 mx-auto mb-1 opacity-65";
+            uploadText.innerText = "คลิกเพื่อดึงไฟล์เข้าคลัง";
+            uploadBox.className = "border-2 border-dashed border-slate-800 hover:border-emerald-500/50 rounded-xl p-5 text-center cursor-pointer transition-colors relative";
+
+            showToast("อัปโหลดและเปิดปล่อยไฟล์ลงสู่คลังสำเร็จ!");
+            renderApps();
+            changeTab('home');
+        }
+
+        // 5. เรนเดอร์การ์ดไฟล์แอปหน้าแรก
+        function renderApps(filteredApps = null) {
+            const listToRender = filteredApps || apps;
+            const allGrid = document.getElementById('all-apps-grid');
+            const countLabel = document.getElementById('apps-count');
+            const noResultsBox = document.getElementById('no-search-results');
+            const topAppsSection = document.getElementById('top-apps-section');
+
+            allGrid.innerHTML = '';
+            countLabel.innerText = `${listToRender.length} รายการ`;
+
+            if (listToRender.length === 0) {
+                noResultsBox.classList.remove('hidden');
+                topAppsSection.classList.add('hidden');
+                return;
+            } else {
+                noResultsBox.classList.add('hidden');
+                topAppsSection.classList.remove('hidden');
+            }
+
+            listToRender.forEach(app => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800/80 p-4 rounded-3xl flex flex-col justify-between hover:border-[#39FF14]/40 transition-all shadow-md group cursor-pointer animate-fade-in";
+                card.onclick = () => openAppModal(app.id);
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex gap-3">
+                            <div class="w-12 h-12 bg-slate-950 border border-slate-800/60 rounded-2xl flex items-center justify-center p-1.5 shadow-inner group-hover:scale-105 transition-transform">
+                                ${customAndroidSvg}
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <h4 class="text-xs font-bold text-white truncate group-hover:text-[#39FF14] transition-colors">${app.name}</h4>
+                                <span class="text-[9px] text-slate-500 block font-mono mt-0.5">${app.version} • ${app.size} MB</span>
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                            ${app.desc}
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-slate-950 mt-4 pt-3 text-[10px] text-slate-500">
+                        <span><i class="fas fa-arrow-down mr-1 text-[#39FF14]"></i> โหลดแล้ว ${app.downloads} ครั้ง</span>
+                    </div>
+                `;
+                allGrid.appendChild(card);
+            });
+
+            if (!filteredApps) {
+                renderTopApps();
+            }
+        }
+
+        // เรนเดอร์ส่วนแอปยอดนิยมด้านบน
+        function renderTopApps() {
+            const topGrid = document.getElementById('top-apps-grid');
+            topGrid.innerHTML = '';
+
+            const sortedList = [...apps].sort((a, b) => b.downloads - a.downloads).slice(0, 2);
+
+            sortedList.forEach((app, idx) => {
+                const rankColor = idx === 0 ? "text-amber-400" : "text-slate-300";
+                const topCard = document.createElement('div');
+                topCard.className = "bg-gradient-to-r from-slate-900 to-slate-950 border border-slate-800/80 p-4 rounded-3xl flex items-center justify-between hover:border-[#39FF14]/30 transition-all cursor-pointer relative overflow-hidden group";
+                topCard.onclick = () => openAppModal(app.id);
+                topCard.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="text-base font-extrabold w-5 ${rankColor}">#${idx + 1}</div>
+                        <div class="w-11 h-11 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-center p-1.5">
+                            ${customAndroidSvg}
+                        </div>
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-bold text-white group-hover:text-[#39FF14] transition-colors truncate max-w-[150px] md:max-w-[200px]">${app.name}</h4>
+                            <p class="text-[10px] text-slate-500 mt-0.5"><i class="fas fa-arrow-down mr-1 text-[#39FF14]"></i>ดาวน์โหลด ${app.downloads} ครั้ง</p>
+                        </div>
+                    </div>
+                    <div class="text-[10px] bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-rose-500 font-bold flex items-center gap-1">
+                        <i class="fas fa-heart text-[8px]"></i> ${app.likes}
+                    </div>
+                `;
+                topGrid.appendChild(topCard);
+            });
+        }
+
+        // ค้นหาไฟล์เรียลไทม์
+        function handleSearch() {
+            const val = document.getElementById('search-input').value.trim().toLowerCase();
+            const clearBtn = document.getElementById('search-clear');
+            const banner = document.getElementById('welcome-banner');
+            const topApps = document.getElementById('top-apps-section');
+            const listTitle = document.getElementById('list-title');
+
+            if (val.length > 0) {
+                clearBtn.classList.remove('hidden');
+                banner.classList.add('hidden');
+                topApps.classList.add('hidden');
+                listTitle.innerText = `ผลการค้นหาสำหรับ "${val}"`;
+
+                const filtered = apps.filter(app => 
+                    app.name.toLowerCase().includes(val) || 
+                    app.desc.toLowerCase().includes(val)
+                );
+
+                if (filtered.length === 0) {
+                    document.getElementById('no-result-text').innerHTML = `No result from <strong class="text-[#39FF14]">"${val}"</strong>`;
+                }
+
+                renderApps(filtered);
+            } else {
+                clearSearch();
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('search-clear').classList.add('hidden');
+            document.getElementById('welcome-banner').classList.remove('hidden');
+            document.getElementById('top-apps-section').classList.remove('hidden');
+            document.getElementById('list-title').innerText = "ไฟล์ทั้งหมดในคลัง";
+            renderApps();
+        }
+
+        // 6. มอดอลแสดงแรนเดอร์และประมวลผลดาวน์โหลดจริง
+        function openAppModal(appId) {
+            currentActiveAppId = appId;
+            const app = apps.find(a => a.id === appId);
+            if (!app) return;
+
+            document.getElementById('modal-app-name').innerText = app.name;
+            document.getElementById('modal-app-version').innerText = app.version;
+            document.getElementById('modal-app-size').innerText = app.size + " MB";
+            document.getElementById('modal-app-likes').innerText = app.likes;
+            document.getElementById('modal-app-desc').innerText = app.desc;
+            document.getElementById('modal-download-count').innerText = app.downloads;
+
+            const likeIcon = document.getElementById('modal-like-icon');
+            if (userLikes[appId]) {
+                likeIcon.className = "fas fa-heart text-base text-rose-500 scale-110";
+            } else {
+                likeIcon.className = "far fa-heart text-base text-rose-500";
+            }
+
+            document.getElementById('app-modal').classList.remove('hidden');
+            document.getElementById('app-modal').classList.add('flex');
+        }
+
+        function closeAppModal() {
+            document.getElementById('app-modal').classList.add('hidden');
+            document.getElementById('app-modal').classList.remove('flex');
+            currentActiveAppId = null;
+        }
+
+        function likeApp() {
+            if (!currentActiveAppId) return;
+            const app = apps.find(a => a.id === currentActiveAppId);
+            if (!app) return;
+
+            const likeIcon = document.getElementById('modal-like-icon');
+
+            if (userLikes[currentActiveAppId]) {
+                delete userLikes[currentActiveAppId];
+                app.likes = Math.max(0, app.likes - 1);
+                likeIcon.className = "far fa-heart text-base text-rose-500";
+                showToast("ยกเลิกการถูกใจแล้ว");
+            } else {
+                userLikes[currentActiveAppId] = true;
+                app.likes += 1;
+                likeIcon.className = "fas fa-heart text-base text-rose-500 scale-110";
+                showToast("ถูกใจไฟล์นี้แล้วสหาย!");
+            }
+
+            localStorage.setItem('files_user_likes_fixed', JSON.stringify(userLikes));
+            localStorage.setItem('files_app_database_fixed', JSON.stringify(apps));
+            document.getElementById('modal-app-likes').innerText = app.likes;
+            renderApps();
+        }
+
+        // ดาวน์โหลดดึงข้อมูลไฟล์ดั้งเดิมของจริงที่คุณอัปโหลดแชร์ไว้
+        function downloadApp() {
+            if (!currentActiveAppId) return;
+            const app = apps.find(a => a.id === currentActiveAppId);
+            if (!app) return;
+
+            app.downloads += 1;
+            localStorage.setItem('files_app_database_fixed', JSON.stringify(apps));
+            document.getElementById('modal-download-count').innerText = app.downloads;
+
+            if (app.fileData) {
+                const link = document.createElement("a");
+                link.href = app.fileData;
+                link.download = app.fileName || `${app.name.replace(/\s+/g, '_')}_${app.version}.apk`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showToast("เริ่มดาวน์โหลดไฟล์จริงตัวดั้งเดิมของคุณ!");
+            } else {
+                showToast("ไม่พบไฟล์แนบดั้งเดิมในคลัง");
+            }
+            renderApps();
+        }
+
+        // 7. แผงควบคุมสำหรับแอดมินลบไฟล์ออกจากระบบ
+        function renderAdminControlPage() {
+            const list = document.getElementById('admin-files-list');
+            list.innerHTML = '';
+
+            if (apps.length === 0) {
+                list.innerHTML = '<span class="text-xs text-slate-500 block text-center py-6">คลังว่างเปล่า ไม่มีไฟล์ที่ปล่อย</span>';
+                return;
+            }
+
+            apps.forEach(app => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-900 border border-slate-800 px-4 py-3 rounded-2xl flex justify-between items-center animate-fade-in";
+                card.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <span class="text-xs font-bold text-white block truncate">${app.name}</span>
+                        <div class="flex items-center gap-2 text-[10px] text-slate-500 mt-0.5">
+                            <span><i class="fas fa-arrow-down text-[#39FF14]"></i> ${app.downloads} ดาวน์โหลด</span>
+                            <span>•</span>
+                            <span>${app.size} MB</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteFile('${app.id}')" class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all cursor-pointer">
+                        <i class="fas fa-trash text-xs"></i>
+                    </button>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function deleteFile(id) {
+            const proceed = confirm("ยืนยันที่จะลบไฟล์จริงออกจากคลัง Files ใช่ไหมสหาย?");
+            if (!proceed) return;
+
+            apps = apps.filter(app => app.id !== id);
+            localStorage.setItem('files_app_database_fixed', JSON.stringify(apps));
+            showToast("ถอนและลบไฟล์จริงสำเร็จ!");
+            renderApps();
+            renderAdminControlPage();
+        }
+
+        // บูตข้อมูลรอบแรก
+        updateAdminUI();
+        renderApps();
+    </script>
+</body>
+</html>
+
+```
+e="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
                         <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
                         <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
                         <circle cx="37" cy="38" r="3" fill="#000000" />
