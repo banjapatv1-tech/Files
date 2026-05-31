@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Files - แหล่งปล่อยไฟล์ของแอดมิน</title>
+    <!-- โหลด Tailwind CSS และ Google Fonts และ Font Awesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+    
+    <!-- นำเข้า Firebase Libraries สำหรับใช้งานฐานข้อมูลออนไลน์ (Cloud DB & Storage) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <style>
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+        .pulse-glow { animation: pulse-glow 2s infinite ease-in-out; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-[#39FF14] selection:text-slate-950 pb-24">
+
+    <!-- แถบด้านบนสุด (Navbar) -->
+    <header class="sticky top-0 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 z-50 px-4 py-3 shadow-lg">
+        <div class="max-w-4xl mx-auto flex justify-between items-center gap-2">
+            
+            <!-- โลโก้แอป Files พร้อมสัญลักษณ์วาดมือสีเขียวนีออนสุดเท่ของคุณ -->
+            <div class="flex items-center gap-2.5 cursor-pointer flex-shrink-0" onclick="changeTab('home')">
+                <div class="w-9 h-9 bg-slate-950 rounded-xl flex items-center justify-center p-1 border border-slate-800 shadow-[0_0_15px_rgba(57,255,20,0.25)]">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                        <circle cx="37" cy="38" r="3.5" fill="#000000" />
+                        <circle cx="63" cy="38" r="3.5" fill="#000000" />
+                        <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                    </svg>
+                </div>
+                <span class="text-xl font-extrabold tracking-wider bg-gradient-to-r from-slate-200 via-slate-100 to-[#39FF14] bg-clip-text text-transparent">Files</span>
+            </div>
+
+            <!-- ทางขวาสุด: ปุ่มแอดมิน ล็อกอิน และจัดการระบบ -->
+            <div class="flex items-center gap-2">
+                <!-- ปุ่มปล่อยไฟล์ด่วน (จะปรากฏเฉพาะหลังจากแอดมินล็อกอินเสร็จแล้วเท่านั้น) -->
+                <button id="nav-btn-import" onclick="changeTab('import')" class="hidden px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-xs font-semibold rounded-xl border border-slate-700 transition-all items-center gap-1">
+                    <i class="fas fa-plus text-[#39FF14] text-[10px]"></i>
+                    <span>ปล่อยไฟล์</span>
+                </button>
+                
+                <!-- สถานะ/ปุ่ม ล็อกอินแอดมิน -->
+                <div id="nav-auth-section">
+                    <button onclick="changeTab('login')" class="px-3 py-1.5 bg-slate-900 border border-slate-800 hover:bg-slate-800 text-xs text-slate-300 font-bold rounded-xl transition-all flex items-center gap-1 cursor-pointer">
+                        <i class="fas fa-user-shield text-[#39FF14] text-[10px]"></i>
+                        <span>แอดมิน</span>
+                    </button>
+                </div>
+            </div>
+            
+        </div>
+    </header>
+
+    <!-- ค้นหาไฟล์แอป (Search Bar) -->
+    <div class="px-4 pt-6 max-w-4xl mx-auto w-full">
+        <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3">
+                <i class="fas fa-search text-slate-500 text-sm"></i>
+            </span>
+            <input type="text" id="search-input" oninput="handleSearch()" placeholder="ค้นหาไฟล์แอปคัสตอมมอดที่ปล่อยโดยแอดมิน..." class="w-full bg-slate-900 border border-slate-800 rounded-2xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-500 transition-all shadow-inner">
+            <span id="search-clear" onclick="clearSearch()" class="absolute inset-y-0 right-0 flex items-center pr-3 cursor-pointer hidden text-slate-400 hover:text-white">
+                <i class="fas fa-times"></i>
+            </span>
+        </div>
+    </div>
+
+    <!-- ส่วนเนื้อหาหลักเปลี่ยนตามแท็บ (Main Container) -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-4 py-6">
+        
+        <!-- ================= แท็บ 1: หน้าหลัก / ค้นหา / TOP APPS ================= -->
+        <section id="tab-home" class="space-y-8">
+            <!-- แบนเนอร์ต้อนรับสไตล์สตรีทไซเบอร์ -->
+            <div id="welcome-banner" class="bg-gradient-to-r from-emerald-950/20 via-slate-900/80 to-slate-950 border border-slate-800 p-5 rounded-3xl relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 opacity-10 w-32 h-32">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                        <circle cx="37" cy="38" r="3" fill="#000000" />
+                        <circle cx="63" cy="38" r="3" fill="#000000" />
+                        <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                    </svg>
+                </div>
+                <h2 class="text-base font-bold text-[#39FF14] flex items-center gap-2">
+                    <i class="fas fa-cube text-xs"></i> คลังรวมไฟล์ส่วนตัวของฉัน
+                </h2>
+                <p class="text-xs text-slate-400 mt-1 max-w-md leading-relaxed">
+                    นี่คือศูนย์กลางสำหรับผู้เยี่ยมชมในการค้นหา ดูสเปกและดาวน์โหลดไฟล์มอดและแอปพลิเคชันอย่างปลอดภัย ปล่อยและดูแลไฟล์โดยเจ้าของเว็บคนเดียวเท่านั้น
+                </p>
+            </div>
+
+            <!-- หมวดหมู่ด่วน: TOP APPS (ยอดโหลดสูงสุด) -->
+            <div id="top-apps-section" class="hidden">
+                <div class="flex items-center gap-2 mb-4">
+                    <i class="fas fa-fire text-amber-500 text-lg pulse-glow"></i>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">ไฟล์ยอดนิยมสูงสุด (Top Apps)</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="top-apps-grid"></div>
+            </div>
+
+            <!-- รายการแอปทั้งหมด -->
+            <div>
+                <div class="flex justify-between items-center mb-4 border-b border-slate-900 pb-2">
+                    <h3 class="text-sm font-bold text-slate-300" id="list-title">ไฟล์ทั้งหมดในคลัง</h3>
+                    <span class="text-xs text-slate-500" id="apps-count">0 รายการ</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="all-apps-grid"></div>
+                
+                <!-- ข้อความกรณีไม่มีไฟล์แอปในระบบ -->
+                <div id="no-search-results" class="text-center py-16 px-4 bg-slate-900/20 border border-dashed border-slate-800 rounded-3xl">
+                    <div class="w-16 h-16 mx-auto mb-3 opacity-30">
+                        <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                            <circle cx="37" cy="38" r="3" fill="#000000" />
+                            <circle cx="63" cy="38" r="3" fill="#000000" />
+                            <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </div>
+                    <p class="text-slate-400 text-sm" id="no-result-text">คลังไฟล์ว่างเปล่า</p>
+                    <p class="text-slate-500 text-[10px] mt-1" id="import-hint-text">ล็อกอินในฐานะแอดมินที่ปุ่มขวาบนเพื่ออัปโหลดปล่อยไฟล์แรก!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= แท็บ 2: ปล่อยไฟล์เฉพาะแอดมิน (Import File) ================= -->
+        <section id="tab-import" class="hidden max-w-md mx-auto space-y-6">
+            <div class="text-center">
+                <div class="w-14 h-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center p-2.5 mx-auto mb-3 shadow-[0_0_20px_rgba(57,255,20,0.15)] animate-pulse">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                        <circle cx="37" cy="38" r="3" fill="#000000" />
+                        <circle cx="63" cy="38" r="3" fill="#000000" />
+                        <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-white to-[#39FF14]">แอดมินอัปโหลดไฟล์ (Import)</h2>
+                <p class="text-xs text-slate-400 mt-1">สิทธิ์การอัปโหลดไฟล์จริงเพื่อแจกจ่ายถูกคุ้มครองโดยคุณคนเดียว</p>
+            </div>
+
+            <!-- ฟอร์มอัปโหลดลงฐานข้อมูลออนไลน์ -->
+            <form id="import-form" onsubmit="handleImport(event)" class="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4">
+                <div class="space-y-1">
+                    <label class="text-xs text-slate-400 font-semibold uppercase">ชื่อแอป/ไฟล์ที่จะปล่อย</label>
+                    <input type="text" id="apk-name" required placeholder="เช่น Free Fire Mod V2" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs text-slate-400 font-semibold uppercase">รายละเอียดสรรพคุณมอด</label>
+                    <textarea id="apk-desc" rows="3" required placeholder="อธิบายสรรพคุณไฟล์มอดนี้หรือวิธีการติดตั้ง..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600 no-scrollbar resize-none"></textarea>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs text-slate-400 font-semibold uppercase">เวอร์ชัน</label>
+                    <input type="text" id="apk-ver" required placeholder="เช่น v1.0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                </div>
+
+                <!-- อัปโหลดไฟล์จริง ดึงเป็น Base64 หรือ Blob จำลองจำกัดเก็บขึ้นคลาวด์แชริง -->
+                <div class="space-y-1">
+                    <label class="text-xs text-slate-400 font-semibold uppercase">อัปโหลดไฟล์ต้นฉบับจริง (.apk, .zip, .png, ฯลฯ)</label>
+                    <div class="border-2 border-dashed border-slate-800 hover:border-[#39FF14]/50 rounded-xl p-5 text-center cursor-pointer transition-colors relative" id="upload-box" onclick="triggerFileInput()">
+                        <input type="file" id="apk-file" class="hidden" required onchange="fileSelected()">
+                        <div class="w-10 h-10 mx-auto mb-1 opacity-65" id="upload-icon-box">
+                            <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                                <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                                <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                                <circle cx="37" cy="38" r="3" fill="#000000" />
+                                <circle cx="63" cy="38" r="3" fill="#000000" />
+                                <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                            </svg>
+                        </div>
+                        <p class="text-xs text-slate-300 font-medium" id="upload-text">คลิกเพื่อดึงไฟล์เข้าคลัง</p>
+                        <p class="text-[9px] text-slate-500 mt-1">ไฟล์จริงของคุณจะถูกเข้ารหัสแชร์ออนไลน์</p>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-import-submit" class="w-full bg-gradient-to-r from-[#39FF14] to-emerald-400 text-slate-950 font-bold py-3 rounded-xl text-xs hover:shadow-[0_0_15px_rgba(57,255,20,0.3)] transition-all cursor-pointer">
+                    <i class="fas fa-cloud-upload-alt mr-1"></i> อัปโหลดและแชร์ขึ้นเซิร์ฟเวอร์
+                </button>
+            </form>
+        </section>
+
+        <!-- ================= แท็บ 3: จัดการไฟล์ของแอดมิน (Admin Control Panel) ================= -->
+        <section id="tab-account" class="hidden max-w-lg mx-auto space-y-6">
+            <div class="bg-gradient-to-r from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-5 flex items-center justify-between shadow-xl">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 bg-slate-950 border border-slate-800 rounded-2xl flex items-center justify-center p-1.5 shadow-inner">
+                        <svg viewBox="0 0 100 100" class="w-full h-full animate-pulse" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                            <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                            <circle cx="37" cy="38" r="3" fill="#000000" />
+                            <circle cx="63" cy="38" r="3" fill="#000000" />
+                            <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-white">แผงควบคุมระบบ (Admin)</h2>
+                        <p class="text-[10px] text-[#39FF14] font-mono"><i class="fas fa-crown mr-1"></i>เจ้าของสิทธิ์ Files คนเดียว</p>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="px-3 py-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[11px] font-bold rounded-xl hover:bg-rose-600 hover:text-white transition-all cursor-pointer">
+                    <i class="fas fa-sign-out-alt mr-1"></i> ออก
+                </button>
+            </div>
+
+            <!-- คอนโทรลไฟล์ทั้งหมดเพื่อความปลอดภัย (ลบไฟล์ออนไลน์) -->
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <i class="fas fa-sliders-h text-[#39FF14] text-xs"></i>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">จัดการไฟล์ในระบบทั้งหมด</h3>
+                </div>
+                <div id="admin-files-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- ================= แท็บ 4: เข้าสู่ระบบแอดมิน (Admin Login Only) ================= -->
+        <section id="tab-login" class="hidden max-w-sm mx-auto space-y-6">
+            <div class="text-center">
+                <div class="w-14 h-14 bg-slate-900 border border-slate-800 rounded-2xl flex items-center justify-center p-2.5 mx-auto mb-2 shadow-[0_0_15px_rgba(57,255,20,0.15)]">
+                    <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M 32,24 C 28,21 24,17 18,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 68,24 C 72,21 76,17 82,14" stroke="#39FF14" stroke-width="6" stroke-linecap="round" fill="none" />
+                        <path d="M 20,49 C 19,30 33,18 50,18 C 67,18 81,30 80,49 Z" fill="#39FF14" />
+                        <circle cx="37" cy="38" r="3" fill="#000000" />
+                        <circle cx="63" cy="38" r="3" fill="#000000" />
+                        <path d="M 21,57 C 40,58.5 60,56.5 79,57" stroke="#39FF14" stroke-width="7" stroke-linecap="round" fill="none" />
+                    </svg>
+                </div>
+                <h2 class="text-lg font-bold">ยืนยันตัวตนเจ้าของสิทธิ์</h2>
+                <p class="text-xs text-slate-400">ระบุรหัสผ่านแอดมินเพื่อปลดล็อกฟังก์ชันการนำเข้าและควบคุมไฟล์</p>
+            </div>
+
+            <!-- ฟอร์มป้อนรหัสแอดมิน -->
+            <form onsubmit="handleAdminLogin(event)" class="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4 shadow-xl">
+                <div class="space-y-1">
+                    <label class="text-xs text-slate-400 font-semibold uppercase">รหัสผ่านลับ (Admin Key)</label>
+                    <input type="password" id="admin-pass-key" required placeholder="ระบุรหัสผ่านเข้าควบคุม..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:border-[#39FF14] text-white placeholder-slate-600">
+                </div>
+                <button type="submit" class="w-full bg-emerald-500 text-slate-950 font-bold py-2.5 rounded-xl text-xs hover:bg-[#39FF14] transition-all cursor-pointer shadow-lg shadow-emerald-500/10">
+                    <i class="fas fa-unlock-alt mr-1"></i> ยืนยันรหัสผ่านเพื่อเข้าใช้งาน
+                </button>
+            </form>
+        </section>
+
+    </main>
+
+    <!-- แถบเมนูด้านล่างสุดที่ปรับแต่งให้ลอยสวยและคลีนขึ้น -->
+    <nav class="fixed bottom-4 left-4 right-4 bg-slate-900/90 backdrop-blur-lg border border-slate-800 rounded-2xl z-50 shadow-2xl">
+        <div class="max-w-md mx-auto h-16 flex justify-around items-center px-4">
+            
+            <button onclick="changeTab('home')" id="tab-btn-home" class="flex flex-col items-c
